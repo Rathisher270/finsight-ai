@@ -1,0 +1,40 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Python / FastAPI
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local Database & Runtime Storage
+*.db
+*.sqlite
+*.sqlite3
+backend/uploads/
+backend/reports_out/
+uploads/
+reports_out/
+
+# Next.js / Node.js
+node_modules/
+.next/
+out/
+dist/
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
