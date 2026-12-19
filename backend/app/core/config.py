@@ -15,14 +15,13 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "FinSight AI"
-    APP_ENV: str = "development"
-    DEBUG: bool = True
+    APP_ENV: str = "production"
+    DEBUG: bool = False
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
-    CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
+    CORS_ORIGINS: str = "http://localhost:3000"
 
-    SECRET_KEY: str = "finsight-dev-secret-key-change-in-production-32bytes"
-    ALGORITHM: str = "HS256"
+    SECRET_KEY: str = "change-this-using-a-secure-environment-variable"    ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
@@ -32,7 +31,7 @@ class Settings(BaseSettings):
     REPORTS_DIR: str = str(BASE_DIR / "reports_out")
     MAX_UPLOAD_SIZE_MB: int = 50
 
-    TESSERACT_CMD: str = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+    TESSERACT_CMD: str = "/usr/bin/tesseract"
 
     LLM_PROVIDER: str = "gemini"
     GEMINI_API_KEY: str = ""
