@@ -1,13 +1,15 @@
 from functools import lru_cache
 import os
 from pathlib import Path
+import tempfile
 from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
-DEFAULT_STORAGE_ROOT = Path("/tmp") if IS_VERCEL else BASE_DIR
+TEMP_ROOT = Path(tempfile.gettempdir()) / "finsight_ai"
+DEFAULT_STORAGE_ROOT = TEMP_ROOT if IS_VERCEL else BASE_DIR
 
 
 class Settings(BaseSettings):
@@ -34,10 +36,15 @@ class Settings(BaseSettings):
     @property
     def sqlalchemy_database_url(self) -> str:
         url = self.DATABASE_URL.strip()
+        if IS_VERCEL and url.startswith("sqlite:///./"):
+            return f"sqlite:///{(TEMP_ROOT / 'finsight_ai.db').as_posix()}"
         if url.startswith("postgres://"):
-            return "postgresql+psycopg://" + url[len("postgres://"):]
-        if url.startswith("postgresql://") and "+psycopg" not in url:
-            return "postgresql+psycopg://" + url[len("postgresql://"):]
+            url = "postgresql+psycopg://" + url[len("postgres://"):]
+        elif url.startswith("postgresql://") and "+psycopg" not in url:
+            url = "postgresql+psycopg://" + url[len("postgresql://"):]
+        if url.startswith("postgresql+psycopg://") and "sslmode=" not in url and "localhost" not in url and "127.0.0.1" not in url:
+            sep = "&" if "?" in url else "?"
+            url = f"{url}{sep}sslmode=require"
         return url
 
     UPLOAD_DIR: str = str(DEFAULT_STORAGE_ROOT / "uploads")
@@ -78,9 +85,22 @@ class Settings(BaseSettings):
         return self.sqlalchemy_database_url.startswith("postgresql")
 
 
+def _ensure_writable_dir(configured: str, fallback_name: str) -> str:
+    candidate = Path(configured)
+    if IS_VERCEL and not str(candidate).startswith(str(TEMP_ROOT)):
+        candidate = TEMP_ROOT / fallback_name
+    try:
+        candidate.mkdir(parents=True, exist_ok=True)
+        return str(candidate)
+    except OSError:
+        fallback = TEMP_ROOT / fallback_name
+        fallback.mkdir(parents=True, exist_ok=True)
+        return str(fallback)
+
+
 @lru_cache()
 def get_settings() -> Settings:
     settings = Settings()
-    Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
-    Path(settings.REPORTS_DIR).mkdir(parents=True, exist_ok=True)
+    settings.UPLOAD_DIR = _ensure_writable_dir(settings.UPLOAD_DIR, "uploads")
+    settings.REPORTS_DIR = _ensure_writable_dir(settings.REPORTS_DIR, "reports_out")
     return settings

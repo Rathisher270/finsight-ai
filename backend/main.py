@@ -1,2 +1,8 @@
-from app.main import app  # noqa: F401
+from pathlib import Path
+import sys
 
+_HERE = str(Path(__file__).resolve().parent)
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+
+from app.main import app  # noqa: E401,F401
