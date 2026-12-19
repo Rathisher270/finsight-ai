@@ -276,6 +276,13 @@ def test_pdf_upload_extraction_rag_reports_and_user_isolation(client: TestClient
     xlsx_dl = client.get(f"/api/reports/{rep_id}/download?format=excel", headers=headers_a)
     assert xlsx_dl.status_code == 200
 
+    # Simulate Vercel serverless cold-start missing /tmp files -> must regenerate from DB
+    settings_obj = get_settings()
+    (Path(settings_obj.REPORTS_DIR) / f"{rep_id}.pdf").unlink(missing_ok=True)
+    (Path(settings_obj.REPORTS_DIR) / f"{rep_id}.xlsx").unlink(missing_ok=True)
+    assert client.get(f"/api/reports/{rep_id}/download?format=pdf", headers=headers_a).status_code == 200
+    assert client.get(f"/api/reports/{rep_id}/download?format=excel", headers=headers_a).status_code == 200
+
 
 def test_csv_xlsx_docx_ocr_and_corrupted_pdf_handling(client: TestClient):
     token, _, _ = _register_and_auth(client, "formats@example.com")

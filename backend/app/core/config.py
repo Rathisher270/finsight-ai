@@ -1,10 +1,13 @@
 from functools import lru_cache
+import os
 from pathlib import Path
 from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+DEFAULT_STORAGE_ROOT = Path("/tmp") if IS_VERCEL else BASE_DIR
 
 
 class Settings(BaseSettings):
@@ -15,23 +18,33 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "FinSight AI"
-    APP_ENV: str = "production"
-    DEBUG: bool = False
+    APP_ENV: str = "production" if IS_VERCEL else "development"
+    DEBUG: bool = not IS_VERCEL
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
-    CORS_ORIGINS: str = "http://localhost:3000"
+    CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
 
-    SECRET_KEY: str = "change-this-using-a-secure-environment-variable"    ALGORITHM: str = "HS256"
+    SECRET_KEY: str = "finsight-dev-secret-key-change-in-production-32bytes"
+    ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
-    DATABASE_URL: str = f"sqlite:///{(BASE_DIR / 'finsight_ai.db').as_posix()}"
+    DATABASE_URL: str = f"sqlite:///{(DEFAULT_STORAGE_ROOT / 'finsight_ai.db').as_posix()}"
 
-    UPLOAD_DIR: str = str(BASE_DIR / "uploads")
-    REPORTS_DIR: str = str(BASE_DIR / "reports_out")
+    @property
+    def sqlalchemy_database_url(self) -> str:
+        url = self.DATABASE_URL.strip()
+        if url.startswith("postgres://"):
+            return "postgresql+psycopg://" + url[len("postgres://"):]
+        if url.startswith("postgresql://") and "+psycopg" not in url:
+            return "postgresql+psycopg://" + url[len("postgresql://"):]
+        return url
+
+    UPLOAD_DIR: str = str(DEFAULT_STORAGE_ROOT / "uploads")
+    REPORTS_DIR: str = str(DEFAULT_STORAGE_ROOT / "reports_out")
     MAX_UPLOAD_SIZE_MB: int = 50
 
-    TESSERACT_CMD: str = "/usr/bin/tesseract"
+    TESSERACT_CMD: str = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
     LLM_PROVIDER: str = "gemini"
     GEMINI_API_KEY: str = ""
@@ -51,11 +64,18 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> List[str]:
-        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        origins = [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        for env_key in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            host = os.environ.get(env_key, "").strip()
+            if host:
+                url = host if host.startswith("http") else f"https://{host}"
+                if url not in origins:
+                    origins.append(url)
+        return origins
 
     @property
     def is_postgres(self) -> bool:
-        return self.DATABASE_URL.startswith("postgresql")
+        return self.sqlalchemy_database_url.startswith("postgresql")
 
 
 @lru_cache()

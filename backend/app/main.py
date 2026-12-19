@@ -42,6 +42,7 @@ app.include_router(external.router)
 
 
 @app.get("/health", tags=["System"])
+@app.get("/api/health", tags=["System"])
 def healthcheck():
     return {
         "status": "healthy",

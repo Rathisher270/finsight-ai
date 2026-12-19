@@ -5,7 +5,7 @@ import { Camera, Monitor, Save, Shield, Trash2, UserCircle } from "lucide-react"
 import { AppShell } from "@/components/AppShell";
 import { Badge, Card } from "@/components/ui";
 import { useApp } from "@/components/AppContext";
-import { API_BASE, apiFetch } from "@/lib/api";
+import { apiFetch, buildApiUrl } from "@/lib/api";
 
 interface SessionItem {
   id: string;
@@ -104,7 +104,7 @@ export default function UserProfilePage() {
           <div className="relative">
             {profile?.avatar_url ? (
               <img
-                src={`${API_BASE}${profile.avatar_url}`}
+                src={buildApiUrl(profile.avatar_url)}
                 alt={profile.full_name}
                 className="w-24 h-24 rounded-full object-cover border-2 border-cyan-500/40"
               />

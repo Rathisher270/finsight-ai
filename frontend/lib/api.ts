@@ -1,4 +1,17 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export function getApiBase(): string {
+  // In server-side functions, read Vercel's injected service binding (BACKEND_URL) first.
+  if (typeof window === "undefined") {
+    return (process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+  }
+  // In browser requests, default to same-origin relative URLs (/api/...) so Vercel or Next.js dev rewrites route to backend.
+  return (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+}
+
+export function buildApiUrl(path: string): string {
+  const base = getApiBase();
+  if (!base) return path;
+  return new URL(path, base).toString();
+}
 
 const ACCESS_KEY = "finsight_access_token";
 const REFRESH_KEY = "finsight_refresh_token";
@@ -29,7 +42,7 @@ async function tryRefreshToken(): Promise<boolean> {
   const refresh = getRefreshToken();
   if (!refresh) return false;
   try {
-    const res = await fetch(`${API_BASE}/api/auth/refresh`, {
+    const res = await fetch(buildApiUrl("/api/auth/refresh"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: refresh }),
@@ -62,7 +75,7 @@ export async function apiFetch<T = unknown>(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(buildApiUrl(path), {
     ...options,
     headers,
   });
@@ -98,7 +111,7 @@ export function uploadWithProgress<T = unknown>(
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${API_BASE}${path}`);
+    xhr.open("POST", buildApiUrl(path));
     const token = getAccessToken();
     if (token) {
       xhr.setRequestHeader("Authorization", `Bearer ${token}`);
@@ -131,7 +144,7 @@ export function uploadWithProgress<T = unknown>(
 
 export async function downloadAuthenticatedFile(path: string, filename: string): Promise<void> {
   const token = getAccessToken();
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(buildApiUrl(path), {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {
@@ -148,4 +161,4 @@ export async function downloadAuthenticatedFile(path: string, filename: string):
   window.URL.revokeObjectURL(url);
 }
 
-export { API_BASE };
+export const API_BASE = typeof window === "undefined" ? getApiBase() : (process.env.NEXT_PUBLIC_API_URL || "");
