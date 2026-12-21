@@ -1,10 +1,13 @@
 export function getApiBase(): string {
-  // In server-side functions, read Vercel's injected service binding (BACKEND_URL) first.
-  if (typeof window === "undefined") {
-    return (process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+  const configuredUrl = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/+$/, "");
+  if (configuredUrl) {
+    return configuredUrl;
   }
-  // In browser requests, default to same-origin relative URLs (/api/...) so Vercel or Next.js dev rewrites route to backend.
-  return (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+  // Local dev fallback when running Next.js alongside local FastAPI without NEXT_PUBLIC_API_URL
+  if (typeof window === "undefined" && process.env.NODE_ENV === "development") {
+    return "http://127.0.0.1:8000";
+  }
+  return "";
 }
 
 export function buildApiUrl(path: string): string {
@@ -161,4 +164,4 @@ export async function downloadAuthenticatedFile(path: string, filename: string):
   window.URL.revokeObjectURL(url);
 }
 
-export const API_BASE = typeof window === "undefined" ? getApiBase() : (process.env.NEXT_PUBLIC_API_URL || "");
+export const API_BASE = getApiBase();
