@@ -3,19 +3,25 @@ export type ThemeMode = "dark" | "light";
 
 export interface UserSummary {
   id: string;
-  email: string;
+  email?: string | null;
+  phone_number?: string | null;
+  username?: string | null;
   full_name: string;
   role: "standard" | "analyst" | "admin";
   is_active: boolean;
   ai_consent_granted: boolean;
+  auth_provider?: string;
   created_at: string;
 }
 
 export interface UserProfile {
   user_id: string;
-  email: string;
+  email?: string | null;
+  phone_number?: string | null;
+  username?: string | null;
   full_name: string;
   role: string;
+  auth_provider?: string;
   organization?: string | null;
   job_title?: string | null;
   bio?: string | null;

@@ -427,3 +427,74 @@ def test_demo_workspace_comparison_trends_and_metric_verification(client: TestCl
     assert clr.status_code == 200
     assert len(client.get("/api/financial/companies", headers=headers).json()["items"]) == 0
 
+
+def test_phone_username_and_otp_login_methods(client: TestClient):
+    methods = client.get("/api/auth/methods")
+    assert methods.status_code == 200
+    assert "phone_number" in methods.json()["password_identifiers"]
+    assert "username" in methods.json()["password_identifiers"]
+
+    # 1. Phone-number-only registration (no email) + normalized phone login
+    reg_phone = client.post(
+        "/api/auth/register",
+        json={
+            "phone_number": "+91 98765-43210",
+            "password": "PhoneUser123!",
+            "full_name": "Phone User",
+            "role": "analyst",
+        },
+    )
+    assert reg_phone.status_code == 201, reg_phone.text
+    assert reg_phone.json()["user"]["phone_number"] == "+919876543210"
+    assert reg_phone.json()["user"]["email"] is None
+
+    login_phone = client.post(
+        "/api/auth/login",
+        json={"identifier": "+919876543210", "password": "PhoneUser123!"},
+    )
+    assert login_phone.status_code == 200
+
+    # 2. Username-only registration + login
+    reg_user = client.post(
+        "/api/auth/register",
+        json={
+            "username": "@Fin_Researcher",
+            "password": "UserPass123!",
+            "full_name": "Username User",
+            "role": "standard",
+        },
+    )
+    assert reg_user.status_code == 201, reg_user.text
+    assert reg_user.json()["user"]["username"] == "fin_researcher"
+
+    login_user = client.post(
+        "/api/auth/login",
+        json={"identifier": "fin_researcher", "password": "UserPass123!"},
+    )
+    assert login_user.status_code == 200
+    tok_user = login_user.json()["access_token"]
+
+    # Update profile to link phone + email
+    prof_upd = client.put(
+        "/api/users/profile",
+        headers={"Authorization": f"Bearer {tok_user}"},
+        json={"email": "linked@example.com", "phone_number": "+1 415 555 2671"},
+    )
+    assert prof_upd.status_code == 200
+    assert prof_upd.json()["email"] == "linked@example.com"
+    assert prof_upd.json()["phone_number"] == "+14155552671"
+
+    # 3. Passwordless OTP login via phone number
+    otp_req = client.post("/api/auth/otp/request", json={"identifier": "+919876543210"})
+    assert otp_req.status_code == 200
+    dev_code = otp_req.json().get("dev_otp")
+    assert dev_code and len(dev_code) == 6
+
+    bad_otp = client.post("/api/auth/otp/verify", json={"identifier": "+919876543210", "code": "000000"})
+    assert bad_otp.status_code == 401
+
+    ok_otp = client.post("/api/auth/otp/verify", json={"identifier": "+919876543210", "code": dev_code})
+    assert ok_otp.status_code == 200
+    assert ok_otp.json()["access_token"]
+
+

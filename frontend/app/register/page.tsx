@@ -3,15 +3,21 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Lock, Mail, ShieldCheck, User } from "lucide-react";
+import { ArrowRight, AtSign, Lock, Mail, Phone, ShieldCheck, User } from "lucide-react";
 import { apiFetch, setTokens } from "@/lib/api";
 import { useApp } from "@/components/AppContext";
+
+type SignupMethod = "email" | "phone" | "username";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { refreshProfile, notify } = useApp();
+
+  const [method, setMethod] = useState<SignupMethod>("email");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"standard" | "analyst">("analyst");
   const [aiConsent, setAiConsent] = useState(false);
@@ -25,13 +31,20 @@ export default function RegisterPage() {
       setError("Password must be at least 8 characters.");
       return;
     }
+    if (!email.trim() && !phoneNumber.trim() && !username.trim()) {
+      setError("Please enter an email address, phone number, or username.");
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await apiFetch<{ access_token: string; refresh_token: string }>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify({
           full_name: fullName,
-          email,
+          email: email.trim() || null,
+          phone_number: phoneNumber.trim() || null,
+          username: username.trim() || null,
           password,
           role,
           ai_consent_granted: aiConsent,
@@ -60,8 +73,33 @@ export default function RegisterPage() {
 
         <h1 className="text-2xl font-bold text-white">Create your account</h1>
         <p className="mt-1 text-sm text-slate-400">
-          Your documents and research reports are strictly isolated to your workspace.
+          Register with Email, Phone Number, or Username. Your workspace is strictly isolated.
         </p>
+
+        {/* Registration Method Switcher */}
+        <div className="mt-5 grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium">
+          {(
+            [
+              { key: "email", label: "Email" },
+              { key: "phone", label: "Phone" },
+              { key: "username", label: "Username" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => {
+                setMethod(tab.key);
+                setError("");
+              }}
+              className={`py-2 rounded-lg transition-colors ${
+                method === tab.key ? "bg-blue-600 text-white" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
         {error && (
           <div className="mt-4 p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs">
@@ -69,7 +107,7 @@ export default function RegisterPage() {
           </div>
         )}
 
-        <form onSubmit={handleRegister} className="mt-6 space-y-4">
+        <form onSubmit={handleRegister} className="mt-5 space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1.5">Full Name</label>
             <div className="relative">
@@ -86,20 +124,96 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@institution.edu"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500"
-              />
+          {method === "email" && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@institution.edu"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500"
+                />
+              </div>
             </div>
-          </div>
+          )}
+
+          {method === "phone" && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                Phone Number (with country code)
+              </label>
+              <div className="relative">
+                <Phone className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+                <input
+                  type="tel"
+                  required
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="+919876543210"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+            </div>
+          )}
+
+          {method === "username" && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
+              <div className="relative">
+                <AtSign className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+                <input
+                  type="text"
+                  required
+                  minLength={3}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="aarav_analyst"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Optional Secondary Contact */}
+          {method !== "phone" && (
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                Phone Number (Optional — enables phone login)
+              </label>
+              <div className="relative">
+                <Phone className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+                <input
+                  type="tel"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="+919876543210"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+            </div>
+          )}
+
+          {method !== "email" && (
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                Email Address (Optional — enables email login)
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@institution.edu"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1.5">Password (min 8 chars)</label>

@@ -20,6 +20,9 @@ interface SessionItem {
 export default function UserProfilePage() {
   const { profile, refreshProfile, notify } = useApp();
   const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [username, setUsername] = useState("");
   const [organization, setOrganization] = useState("");
   const [jobTitle, setJobTitle] = useState("");
   const [bio, setBio] = useState("");
@@ -30,6 +33,9 @@ export default function UserProfilePage() {
   useEffect(() => {
     if (profile) {
       setFullName(profile.full_name || "");
+      setEmail(profile.email || "");
+      setPhoneNumber(profile.phone_number || "");
+      setUsername(profile.username || "");
       setOrganization(profile.organization || "");
       setJobTitle(profile.job_title || "");
       setBio(profile.bio || "");
@@ -58,6 +64,9 @@ export default function UserProfilePage() {
         method: "PUT",
         body: JSON.stringify({
           full_name: fullName,
+          email: email.trim() || null,
+          phone_number: phoneNumber.trim(),
+          username: username.trim(),
           organization,
           job_title: jobTitle,
           bio,
@@ -120,7 +129,9 @@ export default function UserProfilePage() {
           </div>
           <div>
             <h2 className="text-base font-semibold">{profile?.full_name}</h2>
-            <p className="text-xs text-slate-400">{profile?.email}</p>
+            <p className="text-xs text-slate-400">
+              {profile?.email || profile?.phone_number || (profile?.username ? `@${profile.username}` : "")}
+            </p>
             <div className="mt-2">
               <Badge variant="violet">Role: {profile?.role}</Badge>
             </div>
@@ -138,6 +149,36 @@ export default function UserProfilePage() {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Email Address</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Optional if phone/username set"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Phone Number</label>
+                <input
+                  type="tel"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="+919876543210"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Username</label>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="your_username"
                   className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
                 />
               </div>

@@ -156,7 +156,8 @@ export function AppShell({
             {profile.full_name}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-            {profile.email} · <span className="capitalize text-cyan-600 dark:text-cyan-400">{profile.role}</span>
+            {profile.email || profile.phone_number || (profile.username ? `@${profile.username}` : "Account")} ·{" "}
+            <span className="capitalize text-cyan-600 dark:text-cyan-400">{profile.role}</span>
           </p>
         </div>
         <button

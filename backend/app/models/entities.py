@@ -30,12 +30,15 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(String(36), primary_key=True, default=new_uuid)
-    email = Column(String(255), unique=True, nullable=False, index=True)
+    email = Column(String(255), unique=True, nullable=True, index=True)
+    phone_number = Column(String(32), unique=True, nullable=True, index=True)
+    username = Column(String(64), unique=True, nullable=True, index=True)
     hashed_password = Column(String(255), nullable=False)
     full_name = Column(String(150), nullable=False)
     role = Column(String(32), nullable=False, default="standard")  # standard | analyst | admin
     is_active = Column(Boolean, nullable=False, default=True)
     ai_consent_granted = Column(Boolean, nullable=False, default=False)
+    auth_provider = Column(String(32), nullable=False, default="local")  # local | google | otp
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
@@ -88,6 +91,20 @@ class PasswordResetToken(Base):
     id = Column(String(36), primary_key=True, default=new_uuid)
     user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     token_hash = Column(String(128), nullable=False, unique=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    used = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class LoginOtpCode(Base):
+    __tablename__ = "login_otp_codes"
+
+    id = Column(String(36), primary_key=True, default=new_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    channel = Column(String(16), nullable=False)  # email | phone
+    destination = Column(String(255), nullable=False, index=True)
+    code_hash = Column(String(128), nullable=False)
+    attempts = Column(Integer, nullable=False, default=0)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     used = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)

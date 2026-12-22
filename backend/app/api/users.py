@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+from app.api.auth import normalize_phone, normalize_username
 from app.api.deps import get_client_ip, get_current_user, log_audit
 from app.core.config import get_settings
 from app.database.session import get_db
@@ -21,8 +22,11 @@ def _build_profile_response(user: User, profile: UserProfile) -> UserProfileResp
     return UserProfileResponse(
         user_id=user.id,
         email=user.email,
+        phone_number=user.phone_number,
+        username=user.username,
         full_name=user.full_name,
         role=user.role,
+        auth_provider=user.auth_provider,
         organization=profile.organization,
         job_title=profile.job_title,
         bio=profile.bio,
@@ -61,6 +65,26 @@ def update_profile(
 
     if payload.full_name is not None:
         current_user.full_name = payload.full_name.strip()
+    if payload.email is not None:
+        new_email = payload.email.lower().strip()
+        if new_email != current_user.email:
+            if db.query(User).filter(User.email == new_email, User.id != current_user.id).first():
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email is already linked to another account.")
+            current_user.email = new_email
+    if payload.phone_number is not None:
+        raw_p = payload.phone_number.strip()
+        new_phone = normalize_phone(raw_p) if raw_p else None
+        if new_phone and db.query(User).filter(User.phone_number == new_phone, User.id != current_user.id).first():
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Phone number is already linked to another account.")
+        current_user.phone_number = new_phone
+    if payload.username is not None:
+        raw_u = payload.username.strip()
+        new_user = normalize_username(raw_u) if raw_u else None
+        if new_user and db.query(User).filter(User.username == new_user, User.id != current_user.id).first():
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username is already taken.")
+        current_user.username = new_user
+    if not current_user.email and not current_user.phone_number and not current_user.username:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Account must retain at least one login identifier (email, phone, or username).")
     if payload.organization is not None:
         profile.organization = payload.organization.strip()
     if payload.job_title is not None:
